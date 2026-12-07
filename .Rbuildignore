@@ -23,4 +23,5 @@
 ^touchstone$
 ^\.vscode$
 ^debug$
+^plan$
 ^.git

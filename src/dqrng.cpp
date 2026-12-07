@@ -1,5 +1,5 @@
 // Copyright 2018-2019 Ralf Stubner (daqana GmbH)
-// Copyright 2022-2024 Ralf Stubner
+// Copyright 2022-2026 Ralf Stubner
 //
 // This file is part of dqrng.
 //
@@ -22,6 +22,7 @@
 #include <dqrng_distribution.h>
 #include <dqrng_sample.h>
 #include <xoshiro.h>
+#include <mwc192x.h>
 #include <pcg_random.hpp>
 #include <dqrng_threefry.h>
 
@@ -55,7 +56,6 @@ void dqRNGkind(std::string kind, const std::string& normal_kind = "ignored") {
   for (auto & c: kind)
     c = std::tolower(c);
   uint64_t seed = rng->operator()();
-  rng_kind = kind;
   if (kind == "default") {
     rng =  dqrng::generator(seed);
   } else if (kind == "xoroshiro128+") {
@@ -66,6 +66,8 @@ void dqRNGkind(std::string kind, const std::string& normal_kind = "ignored") {
     rng =  dqrng::generator<dqrng::xoshiro256plus>(seed);
   } else if (kind == "xoshiro256++") {
     rng =  dqrng::generator<dqrng::xoshiro256plusplus>(seed);
+  } else if (kind == "mwc192x") {
+    rng =  dqrng::generator<dqrng::mwc192x>(seed);
 #if !(defined(__APPLE__) && defined(__POWERPC__))
   } else if (kind == "pcg64") {
     rng =  dqrng::generator<pcg64>(seed);
@@ -75,6 +77,7 @@ void dqRNGkind(std::string kind, const std::string& normal_kind = "ignored") {
   } else {
     Rcpp::stop("Unknown random generator kind: %s", kind);
   }
+  rng_kind = kind;
 }
 
 //' @rdname dqrng-functions
@@ -100,6 +103,14 @@ void dqrng_set_state(std::vector<std::string> state) {
   buffer >> *rng;
 }
 
+//' @rdname parallel
+//' @export
+// [[Rcpp::export(rng = false)]]
+void dqrng_advance_stream(Rcpp::IntegerVector stream, bool use_substream = false) {
+  uint64_t _stream = dqrng::convert_seed<uint64_t>(stream);
+  rng->advance_stream(_stream, use_substream);
+}
+
 //' @rdname dqrng-functions
 //' @export
 // [[Rcpp::export(rng = false)]]
@@ -116,18 +127,6 @@ Rcpp::NumericVector dqrunif(size_t n, double min = 0.0, double max = 1.0) {
   return out;
 }
 
-// [[Rcpp::export(rng = false)]]
-double runif(double min = 0.0, double max = 1.0) {
-  if (min > max)
-    Rcpp::stop("'min' must not be larger than 'max'!");
-  if (min == max)
-    return min;
-  if (max / 2. - min / 2. > (std::numeric_limits<double>::max)() / 2.)
-    return 2. * runif(min/2., max/2.);
-
-  return rng->variate<dqrng::uniform_distribution>(min, max);;
-}
-
 //' @rdname dqrng-functions
 //' @export
 // [[Rcpp::export(rng = false)]]
@@ -137,11 +136,6 @@ Rcpp::NumericVector dqrnorm(size_t n, double mean = 0.0, double sd = 1.0) {
   return out;
 }
 
-// [[Rcpp::export(rng = false)]]
-double rnorm(double mean = 0.0, double sd = 1.0) {
-  return rng->variate<dqrng::normal_distribution>(mean, sd);;
-}
-
 //' @rdname dqrng-functions
 //' @export
 // [[Rcpp::export(rng = false)]]
@@ -149,11 +143,6 @@ Rcpp::NumericVector dqrexp(size_t n, double rate = 1.0) {
   auto out = Rcpp::NumericVector(Rcpp::no_init(n));
   rng->generate<dqrng::exponential_distribution>(out, rate);
   return out;
-}
-
-// [[Rcpp::export(rng = false)]]
-double rexp(double rate = 1.0) {
-  return rng->variate<dqrng::exponential_distribution>(rate);;
 }
 
 //' @keywords internal

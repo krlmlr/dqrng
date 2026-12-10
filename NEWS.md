@@ -2,6 +2,9 @@
 
 ## Breaking changes
 
+* Update required C++ standard to C++17, although this version is only requested if the necessary features are not available by default already.
+* New and faster algorithms for normal and exponential distributed radom numbers, using a modified Ziggurat method. This implies that all calls of `dqrnorm` and `dqrexp` will produce different results than previous versions. The same is true when `dqrng::normal_distribution` and `dqrng::exponential_distribution` are used from C++ ([#119](https://github.com/daqana/dqrng/pull/119) fixing [#65](https://github.com/daqana/dqrng/issues/65) and [#85](https://github.com/daqana/dqrng/issues/85)).
+* New method algorithm for computing uniform integers within the half open range `[0,1)`. This algorithm can produce any floating point value within that range with appropriate likelihood, including those with very small values. This is particularly useful when using the inverse of a distributions cumulated distribution function for drawing random variates. However, this implies that all calls of `dqrunif` will produce different results than previous versions. The same is true when `dqrng::uniform_distribution` is used from C++ ([#119](https://github.com/daqana/dqrng/pull/119) fixing [#65](https://github.com/daqana/dqrng/issues/65) and [#85](https://github.com/daqana/dqrng/issues/85)).
 * Changed logic when using PCG64 for parallel computing. When close-by streams are used, the first values are often very similar, c.f. https://github.com/imneme/pcg-cpp/issues/108. The first value after a stream change therefore is discarded ([#113](https://github.com/daqana/dqrng/pull/113) fixing [#115](https://github.com/daqana/dqrng/issues/115)).
 * Changed logic in `dqrng::extra::parallel_generate`: Now the global RNG is set to a stream beyond the already used ones ([#113](https://github.com/daqana/dqrng/pull/113) fixing [#115](https://github.com/daqana/dqrng/issues/115)).
 * Removed the deprecated scalar functions `dqrng::runif`, `dqrng::rnorm` and `dqrng::rexp` available from `dqrng.h`. As a replacement you can use the new functions `dqrng::extra::runif`, `dqrng::extra::rnorm` and `dqrng::extra::rexp` available from `dqrng_extra/scalar.h` ([#117](https://github.com/daqana/dqrng/pull/117) fixing [#112](https://github.com/daqana/dqrng/issues/112)).
@@ -11,6 +14,11 @@
 * New RNG: MWC192X, a scrambled multiply-with-carry generator by Sebastiano Vigna, in `mwc192x.h`. Its `jump(n)` and `long_jump(n)` methods take time logarithmic in `n` (Sebastiano Vigna in [#109](https://github.com/daqana/dqrng/issues/109) fixing [#108](https://github.com/daqana/dqrng/issues/108))
 * Save the state of the RNG after initialization from R's RNG via `dqset.seed(NULL)`. Restoring this seed allows for reproducability without the need to seed explicitly ([#114](https://github.com/daqana/dqrng/pull/114) fixing [#104](https://github.com/daqana/dqrng/issues/104))
 * New methods `dqclusterSetRNGStream` and `dqrng_advance_stream` to simplify parallel usage from R, especially with `parallel` type clusters. Im prove documentation in parallel vignette. ([#114](https://github.com/daqana/dqrng/pull/113) partially fixing [#38](https://github.com/daqana/dqrng/issues/38))
+* New method `dqrlnorm` for generating random variates following a lognormal distribution ([#119](https://github.com/daqana/dqrng/pull/119)).
+* Implement own `minimal_bit_set` and drop LinkingTo relationship for `BH` ([#119](https://github.com/daqana/dqrng/pull/119)).
+* Remove custom `mystdint.h` ([#119](https://github.com/daqana/dqrng/pull/119)).
+* Implement `is_registered` and `dqrmvt`, which requires the RNG to be registered in order to work properly ([#121](https://github.com/daqana/dqrng/pull/121) fixing [#120](https://github.com/daqana/dqrng/issues/120)).
+* New method `dqrgamma` for generating random variates following a gamma distribution ([#122](https://github.com/daqana/dqrng/pull/122)).
 
 # dqrng 0.4.1
 
@@ -36,7 +44,7 @@
 * Extend `random_64bit_generator` with additional convenience methods (fixing [#64](https://github.com/daqana/dqrng/issues/64) in [#79](https://github.com/daqana/dqrng/pull/79))
     * A `clone(stream)` method to allow using the global RNG state for parallel computation. Note that for consistency with the other provided RNGs, `stream` is counted relative to the current stream for PCG64.
     * New methods `variate<dist>(param)`, `generate<dist>(container, param)` etc. using and inspired by [`randutils`](https://www.pcg-random.org/posts/ease-of-use-without-loss-of-power.html).
-* The scalar functions `dqrng::runif`, `dqrng::rnorm` and `dqrng::rexp` available from `dqrng.h` have been deprecated and will be removed in a future release. Please use the more flexible and faster `dqrng::random_64bit_accessor` together with `variate<Dist>()` instead. The same applies to `dqrng::uniform01` from `dqrng_distribution.h`, which can be replaced by the member function `dqrng::random_64bit_generator::uniform01`. 
+* The scalar functions `dqrng::runif`, `dqrng::rnorm` and `dqrng::rexp` available from `dqrng.h` have been deprecated and will be removed in a future release. Please use the more flexible and faster `dqrng::random_64bit_accessor` together with `variate<Dist>()` instead. The same applies to `dqrng::uniform01` from `dqrng_distribution.h`, which can be replaced by the member function `dqrng::random_64bit_generator::uniform01`.
 * New template function `dqrng::extra::parallel_generate` in `dqrng_extra/parallel_generate.h` as an example for using the global RNG in a parallel context (fixing [#77](https://github.com/daqana/dqrng/issues/77) in [#82](https://github.com/daqana/dqrng/issues/82) together with Philippe Grosjean)
 
 

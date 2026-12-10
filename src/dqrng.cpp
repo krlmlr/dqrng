@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with dqrng.  If not, see <http://www.gnu.org/licenses/>.
 
-#include <mystdint.h>
 #include <Rcpp.h>
 #include <dqrng_generator.h>
 #include <dqrng_distribution.h>
@@ -139,9 +138,26 @@ Rcpp::NumericVector dqrnorm(size_t n, double mean = 0.0, double sd = 1.0) {
 //' @rdname dqrng-functions
 //' @export
 // [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrlnorm(size_t n, double meanlog = 0.0, double sdlog = 1.0) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::lognormal_distribution>(out, meanlog, sdlog);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
 Rcpp::NumericVector dqrexp(size_t n, double rate = 1.0) {
   auto out = Rcpp::NumericVector(Rcpp::no_init(n));
   rng->generate<dqrng::exponential_distribution>(out, rate);
+  return out;
+}
+
+// export to R in dqset.seed.R to allow rate or shape to be specified
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrgamma(size_t n, double shape, double scale = 1.0) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::gamma_distribution>(out, shape, scale);
   return out;
 }
 

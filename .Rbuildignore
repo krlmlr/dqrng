@@ -25,3 +25,4 @@
 ^debug$
 ^plan$
 ^.git
+^src/Makevars$

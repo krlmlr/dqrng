@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with dqrng.  If not, see <http://www.gnu.org/licenses/>.
 
-#include <mystdint.h>
 #include <Rcpp.h>
 #include <dqrng_generator.h>
 #include <dqrng_distribution.h>
@@ -139,9 +138,62 @@ Rcpp::NumericVector dqrnorm(size_t n, double mean = 0.0, double sd = 1.0) {
 //' @rdname dqrng-functions
 //' @export
 // [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrlnorm(size_t n, double meanlog = 0.0, double sdlog = 1.0) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::lognormal_distribution>(out, meanlog, sdlog);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
 Rcpp::NumericVector dqrexp(size_t n, double rate = 1.0) {
   auto out = Rcpp::NumericVector(Rcpp::no_init(n));
   rng->generate<dqrng::exponential_distribution>(out, rate);
+  return out;
+}
+
+// export to R in dqset.seed.R to allow rate or shape to be specified
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrgamma(size_t n, double shape, double scale = 1.0) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::gamma_distribution>(out, shape, scale);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrchisq(size_t n, double df) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::chi_squared_distribution>(out, df);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrbeta(size_t n, double shape1, double shape2) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::beta_distribution>(out, shape1, shape2);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrt(size_t n, double df) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::student_t_distribution>(out, df);
+  return out;
+}
+
+//' @rdname dqrng-functions
+//' @export
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector dqrf(size_t n, double df1, double df2) {
+  auto out = Rcpp::NumericVector(Rcpp::no_init(n));
+  rng->generate<dqrng::fisher_f_distribution>(out, df1, df2);
   return out;
 }
 
@@ -181,7 +233,10 @@ Rcpp::IntegerVector dqsample_int(int n,
                                  int offset = 0) {
     if (!(n > 0 && size >= 0))
       Rcpp::stop("Argument requirements not fulfilled: n > 0 && size >= 0");
-    return dqrng::sample::sample<Rcpp::IntegerVector, uint32_t>(*rng, uint32_t(n), uint32_t(size), replace, offset);
+    if (probs.isNull())
+      return dqrng::sample::sample<Rcpp::IntegerVector, uint32_t>(*rng, uint32_t(n), uint32_t(size), replace, offset);
+    else
+      return dqrng::sample::sample<Rcpp::IntegerVector, uint32_t>(*rng, uint32_t(n), uint32_t(size), replace, probs.as(), offset);
 }
 
 // [[Rcpp::export(rng = false)]]
@@ -195,7 +250,10 @@ Rcpp::NumericVector dqsample_num(double n,
 #ifndef LONG_VECTOR_SUPPORT
     Rcpp::stop("Long vectors are not supported");
 #else
-    return dqrng::sample::sample<Rcpp::NumericVector, uint64_t>(*rng, uint64_t(n), uint64_t(size), replace, offset);
+    if (probs.isNull())
+      return dqrng::sample::sample<Rcpp::NumericVector, uint64_t>(*rng, uint64_t(n), uint64_t(size), replace, offset);
+    else
+      return dqrng::sample::sample<Rcpp::NumericVector, uint64_t>(*rng, uint64_t(n), uint64_t(size), replace, probs.as(), offset);
 #endif
 }
 

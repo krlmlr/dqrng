@@ -6,10 +6,16 @@
 \alias{dqrng_set_state}
 \alias{dqrunif}
 \alias{dqrnorm}
+\alias{dqrlnorm}
 \alias{dqrexp}
+\alias{dqrchisq}
+\alias{dqrbeta}
+\alias{dqrt}
+\alias{dqrf}
 \alias{dqrrademacher}
 \alias{dqset.seed}
 \alias{dqrng_get_saved_state}
+\alias{dqrgamma}
 \title{R interface}
 \usage{
 dqRNGkind(kind, normal_kind = "ignored")
@@ -22,13 +28,25 @@ dqrunif(n, min = 0, max = 1)
 
 dqrnorm(n, mean = 0, sd = 1)
 
+dqrlnorm(n, meanlog = 0, sdlog = 1)
+
 dqrexp(n, rate = 1)
+
+dqrchisq(n, df)
+
+dqrbeta(n, shape1, shape2)
+
+dqrt(n, df)
+
+dqrf(n, df1, df2)
 
 dqrrademacher(n)
 
 dqset.seed(seed, stream = NULL)
 
 dqrng_get_saved_state()
+
+dqrgamma(n, shape, rate = 1, scale = 1/rate)
 }
 \arguments{
 \item{kind}{string specifying the RNG (see details)}
@@ -47,24 +65,39 @@ dqrng_get_saved_state()
 
 \item{sd}{standard deviation of the normal distribution}
 
-\item{rate}{rate of the exponential distribution}
+\item{meanlog}{mean value of the distribution on the log scale}
+
+\item{sdlog}{standard deviation of the distribution on the log scale}
+
+\item{rate}{rate of the exponential or gamma distribution}
+
+\item{df}{degrees of freedom of the chi-squared and the student t distribution}
+
+\item{shape1, shape2}{non-negative shape parameters of the beta distribution}
+
+\item{df1, df2}{degrees of freedom of the fisher f distribution}
 
 \item{seed}{integer scalar to seed the random number generator, or an integer vector of length 2 representing a 64-bit seed. Maybe \code{NULL}, see details.}
 
 \item{stream}{integer used for selecting the RNG stream; either a scalar or a vector of length 2}
+
+\item{shape}{shape of the gamma distribution}
+
+\item{scale}{another way of specifying the rate for the gamma distribution}
 }
 \value{
-\code{dqrunif}, \code{dqrnorm}, and \code{dqrexp} return a numeric vector
- of length \code{n}. \code{dqrrademacher} returns an integer vector of length \code{n}.
+\code{dqrrademacher} returns an integer vector of length \code{n}.
+ The other functions \code{dq<dist>} return a numeric vector of length \code{n}.
  \code{dqrng_get_state} returns a character vector representation of the RNG's internal state.
 }
 \description{
 The \code{dqrng} package provides several fast random number
   generators together with fast functions for generating random numbers
-  according to a uniform, normal and exponential distribution. These
-  functions are modeled after the \code{base} functions
-  \code{\link{set.seed}}, \code{\link{RNGkind}}, \code{\link{runif}},
-  \code{\link{rnorm}}, and \code{\link{rexp}}. However, note that the functions
+  according to several standard distributions. The functions \code{dqset.seed}
+  and \code{dqRNGkind} are modeled after the \code{base} functions
+  \code{\link{set.seed}} and \code{\link{RNGkind}}. The functions \code{dqr<dist>}
+  are modeled after the functions \code{r<dist>} from the \code{stats} package.
+  However, note that the functions
   provided here do not accept vector arguments for the number of observations
   as well as the parameters describing the distribution functions. Please see
   \code{\link{register_methods}} if you need this functionality.
@@ -81,23 +114,34 @@ The \code{dqrng} package provides several fast random number
 Supported RNG kinds:
 \describe{
   \item{pcg64}{The default 64 bit variant from the PCG family developed by
-   Melissa O'Neill. See \url{https://www.pcg-random.org/} for more details.}
-  \item{Xoroshiro128++ and Xoshiro256++}{RNGs developed by David Blackman and
-   Sebastiano Vigna. See \url{https://prng.di.unimi.it/} for more details.
+   \bibcitet{oneillPCGFamilySimple2014}. See \url{https://www.pcg-random.org/} for more details.}
+  \item{Xoroshiro128++ and Xoshiro256++}{RNGs developed by
+   \bibcitet{blackmanScrambledLinearPseudorandom2021}.
+   See \url{https://prng.di.unimi.it/} for more details.
    The older generators Xoroshiro128+ and Xoshiro256+ should be used only for
    backwards compatibility.}
   \item{MWC192X}{A scrambled multiply-with-carry generator developed by
-   Sebastiano Vigna. Jumping ahead takes time logarithmic in the distance.
+   \bibcitet{vignaScrambledMultiplywithCarryPseudorandom2026}. Jumping ahead takes time logarithmic in the distance.
    See \url{https://prng.di.unimi.it/} for more details.}
-  \item{Threefry}{The 64 bit version of the 20 rounds Threefry engine as
+  \item{Threefry}{The 64 bit version of the 20 rounds Threefry engine \bibcitep{salmonParallelRandomNumbers2011} as
    provided by \code{\link[sitmo]{sitmo-package}}}
 }
 
 Xoroshiro128++ is the default since it is fast, small and has good statistical
 properties.
 
-The functions \code{dqrnorm} and \code{dqrexp} use the Ziggurat algorithm as
-provided by \code{boost.random}.
+Supported distribution functions:
+\describe{
+  \item{Uniform}{Uses \bibcitet{pulkkinenApproximatingStandardUniform2020}
+   to generate any floating point number in \code{[0,1)} with appropriate probability.}
+  \item{Normal, log-normal, and exponential}{Uses the Ziggurat algorithm
+   \bibcitep{marsagliaZigguratMethodGenerating2000} in the formulation of
+   \bibcitet{mcfarlandModifiedZigguratAlgorithm2016}.}
+  \item{Gamma}{Uses the algorithm by \bibcitet{marsagliaSimpleMethodGenerating2000}.}
+  \item{Chi-squared, beta, Student t, and Fisher f}{Use gamma and normal distribution.}
+  \item{Rademacher}{Uses an efficient algorithm where every 64bit integer returned by the RNG
+   is used to define 64 values in the output.}
+}
 
 See \code{\link{generateSeedVectors}} for rapid generation of integer-vector
 seeds that provide 64 bits of entropy. These allow full exploration of
@@ -138,7 +182,12 @@ dqrng_set_state(state)
 dqrunif(5)
 
 }
+\references{
+\bibshow{*}
+}
 \seealso{
 \code{\link{set.seed}}, \code{\link{RNGkind}}, \code{\link{runif}},
-         \code{\link{rnorm}}, and \code{\link{rexp}}
+         \code{\link{rnorm}}, \code{\link{rlnorm}}, \code{\link{rexp}}, \code{\link{rgamma}},
+         \code{\link{rchisq}}, \code{\link{rbeta}}, \code{\link{rt}}, \code{\link{rf}},
+         and \code{\link{Distributions}}
 }

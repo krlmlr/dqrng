@@ -43,8 +43,42 @@ dqrnorm <- function(n, mean = 0.0, sd = 1.0) {
 
 #' @rdname dqrng-functions
 #' @export
+dqrlnorm <- function(n, meanlog = 0.0, sdlog = 1.0) {
+    .Call(`_dqrng_dqrlnorm`, n, meanlog, sdlog)
+}
+
+#' @rdname dqrng-functions
+#' @export
 dqrexp <- function(n, rate = 1.0) {
     .Call(`_dqrng_dqrexp`, n, rate)
+}
+
+dqrgamma <- function(n, shape, scale = 1.0) {
+    .Call(`_dqrng_dqrgamma`, n, shape, scale)
+}
+
+#' @rdname dqrng-functions
+#' @export
+dqrchisq <- function(n, df) {
+    .Call(`_dqrng_dqrchisq`, n, df)
+}
+
+#' @rdname dqrng-functions
+#' @export
+dqrbeta <- function(n, shape1, shape2) {
+    .Call(`_dqrng_dqrbeta`, n, shape1, shape2)
+}
+
+#' @rdname dqrng-functions
+#' @export
+dqrt <- function(n, df) {
+    .Call(`_dqrng_dqrt`, n, df)
+}
+
+#' @rdname dqrng-functions
+#' @export
+dqrf <- function(n, df1, df2) {
+    .Call(`_dqrng_dqrf`, n, df1, df2)
 }
 
 #' @keywords internal

@@ -25,3 +25,7 @@
 ^debug$
 ^plan$
 ^.git
+^src/Makevars$
+^_pkgdown\.yml$
+^pkgdown$
+^vignettes/_.*\.Rmd$

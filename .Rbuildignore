@@ -23,6 +23,7 @@
 ^touchstone$
 ^\.vscode$
 ^debug$
+^plan$
 ^.git
 ^src/Makevars$
 ^_pkgdown\.yml$
